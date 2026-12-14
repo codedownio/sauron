@@ -21,6 +21,7 @@ import Sauron.Event.Search (getCurrentSearch)
 import Sauron.Search.Branch
 import Sauron.Search.Completion
 import Sauron.Search.Issue
+import Sauron.Search.Notification
 import Sauron.Search.Repo
 import Sauron.Search.Workflow
 import Sauron.Types
@@ -70,6 +71,8 @@ initialSearchSyntax = \case
     return $ Just $ repoSearchSyntax
       (ordNub [untagName owner | RepoNode (EntityData {_static=(owner, _)}) <- repoNodes])
       (ordNub (getLanguage <$> mapMaybe repoLanguage repos))
+  PaginatedNotificationsNode (EntityData {_children}) ->
+    Just . notificationSearchSyntax <$> loadedStatics _children
   PaginatedYourBranchesNode _ -> return (Just branchSearchSyntax)
   PaginatedActiveBranchesNode _ -> return (Just branchSearchSyntax)
   PaginatedStaleBranchesNode _ -> return (Just branchSearchSyntax)
