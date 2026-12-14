@@ -110,7 +110,7 @@ appEvent _s (AppEvent (LogEntryAdded logEntry)) = do
 appEvent s@(_appModal -> Just modalState) e = case e of
   VtyEvent ev -> case modalState of
     NewIssueModalState {} -> case ev of
-      (V.EvKey V.KEsc []) -> closeModal s
+      (V.EvKey V.KEsc _) -> closeModal s
       (V.EvKey (V.KChar 'q') [V.MCtrl]) -> closeModal s
       (V.EvKey V.KEnter [V.MMeta]) -> do
         modify (appModal . _Just . newIssueSubmissionState .~ SubmittingNewIssue)
@@ -140,7 +140,7 @@ appEvent s@(_appModal -> Just modalState) e = case e of
         _ -> unlessM (handleModalScrolling ZoomModalContent ev) $
                void $ handleCommentModeEvent s commentMode ev
       Nothing -> case ev of
-        (V.EvKey V.KEsc []) -> closeModal s
+        (V.EvKey V.KEsc _) -> closeModal s
         (V.EvKey (V.KChar 'q') []) -> closeModal s
         (V.EvKey (V.KChar 'q') [V.MCtrl]) -> closeModal s
         (V.EvKey (V.KChar 'c') []) -> handleZoomModalComment s
@@ -156,7 +156,7 @@ appEvent s@(_appModal -> Just modalState) e = case e of
           _ -> unlessM (handleModalScrolling ZoomModalContent ev) $
                  void $ handleCommentModeEvent s commentMode ev
         Nothing -> case ev of
-          (V.EvKey V.KEsc []) -> closeModal s
+          (V.EvKey V.KEsc _) -> closeModal s
           (V.EvKey (V.KChar 'q') []) -> closeModal s
           (V.EvKey (V.KChar 'q') [V.MCtrl]) -> closeModal s
           (V.EvKey c []) | c == openSelectedKey ->
@@ -173,7 +173,7 @@ appEvent s@(_appModal -> Just modalState) e = case e of
             _ -> whenM (handleModalScrollingFull ZoomModalContent ev) $ clearAutoScrollTarget s
           _ -> whenM (handleModalScrollingFull ZoomModalContent ev) $ clearAutoScrollTarget s
     HelpModalState -> case ev of
-      (V.EvKey V.KEsc []) -> closeModal s
+      (V.EvKey V.KEsc _) -> closeModal s
       (V.EvKey (V.KChar 'q') []) -> closeModal s
       (V.EvKey (V.KChar 'q') [V.MCtrl]) -> closeModal s
       (V.EvKey (V.KChar '?') []) -> closeModal s
