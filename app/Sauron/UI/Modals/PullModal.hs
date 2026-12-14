@@ -13,6 +13,7 @@ import Brick.Widgets.Center
 import Data.String.Interpolate
 import qualified Data.Map as M
 import qualified Data.Set as Set
+import qualified Data.Text as T
 import qualified Data.Vector as V
 import GitHub
 import Lens.Micro
@@ -34,12 +35,13 @@ import Sauron.UI.Pull (checksWidget)
 -- comment editor when it's focused, and the footer.
 renderPullRequestModal :: AppState -> ModalState Fixed -> Widget ClickableName
 renderPullRequestModal appState modalState@(PullRequestModalState {
-  _pullModalNode=pullNode@(SinglePullNode (EntityData {_static=issue}))
+  _pullModalNode=pullNode@(SinglePullNode (EntityData {_static=issue, _state=pullState}))
   , _pullModalCommentMode=commentMode
   , _pullModalTab=currentTab
   }) =
   vBox ([
     modalTitle appState title
+    , hCenter $ maybe (str " ") branchesLine (fetchableCurrent (pullNodeStateDetails pullState))
     , renderTabBar currentTab
     , hBorder
     , padBottom Max $ withVScrollBars OnRight $ withVScrollBarHandles $ viewport ZoomModalContent Vertical $
@@ -71,6 +73,27 @@ renderPullRequestModal appState modalState@(PullRequestModalState {
       Just cm -> commentModeHotkeys cm
       Nothing -> [hotkeyWidget k m | (k, m) <- footerHotkeyPairs currentTab]
 renderPullRequestModal _ _ = str "Invalid modal state for PullModal"
+
+-- | Who wants to merge how many commits from which branch into which, like the web UI's
+-- line under a pull request's title.
+branchesLine :: PullRequest -> Widget ClickableName
+branchesLine (PullRequest {..}) = hBox [
+  withAttr usernameAttr $ txt (untagName (simpleUserLogin user))
+  , str (if pullRequestMerged then " merged " else " wants to merge ")
+  , str (if pullRequestCommits == 1 then "1 commit" else [i|#{pullRequestCommits} commits|])
+  , str " into "
+  , withAttr branchAttr $ txt (branchName pullRequestBase)
+  , str " from "
+  , withAttr branchAttr $ txt (branchName pullRequestHead)
+  ]
+  where
+    user = fromMaybe pullRequestUser (guard pullRequestMerged *> pullRequestMergedBy)
+
+    -- A branch from a fork is shown with its owner, e.g. octocat:fix-typo
+    branchName commit@(PullRequestCommit {pullRequestCommitRef, pullRequestCommitLabel})
+      | ownerOf commit == ownerOf pullRequestBase = pullRequestCommitRef
+      | otherwise = pullRequestCommitLabel
+    ownerOf = T.takeWhile (/= ':') . pullRequestCommitLabel
 
 -- | The tab bar shown under the modal title
 renderTabBar :: PullModalTab -> Widget ClickableName
