@@ -22,6 +22,7 @@ import Sauron.Search.Branch
 import Sauron.Search.Completion
 import Sauron.Search.Issue
 import Sauron.Search.Repo
+import Sauron.Search.Workflow
 import Sauron.Types
 import UnliftIO.Async (async, concurrently)
 
@@ -54,6 +55,11 @@ openSearchForm bc node parents = do
 -- | The syntax for a node's search, from what's already loaded.
 initialSearchSyntax :: Node Variable a -> IO (Maybe SearchSyntax)
 initialSearchSyntax = \case
+  PaginatedWorkflowsNode (EntityData {_children}) -> do
+    runs <- loadedStatics _children
+    return $ Just $ workflowSearchSyntax
+      (ordNub (workflowRunHeadBranch <$> runs))
+      (ordNub (untagName . simpleUserLogin . workflowRunActor <$> runs))
   PaginatedIssuesNode (EntityData {_children}) ->
     Just . issueSearchSyntax IssueSearchIssues . issueSearchValuesFromIssues <$> loadedStatics _children
   PaginatedPullsNode (EntityData {_children}) ->

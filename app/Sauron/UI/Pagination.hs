@@ -63,7 +63,8 @@ instance ListDrawable Fixed 'PaginatedPullsT where
 instance ListDrawable Fixed 'PaginatedWorkflowsT where
   drawLine appState ed@(EntityData {_state=(search, pageInfo, fetchable)}) =
     drawPaginatedLine (Just jumpToActionsKey) "Actions" appState ed search pageInfo fetchable
-  -- Workflows are not searchable
+  getExtraTopBoxWidgets _ _ = searchableExtraWidgets
+  handleHotkey s key ed = searchableHandleHotkey s key ed
 
 instance ListDrawable Fixed 'PaginatedBranchesT where
   drawLine appState ed@(EntityData {_state=(search, pageInfo, fetchable)}) =
