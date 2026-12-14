@@ -86,7 +86,7 @@ instance ListDrawable Fixed 'SinglePullT where
       keys = [closeReopenKey] <> [mergeKey | isOpen] <> [commentKey]
       labels = [if isOpen then "Close" else "Reopen"] <> ["Merge" | isOpen] <> ["Comment"]
 
-  handleHotkey s key (EntityData {_static=issue})
+  handleHotkey s key (EntityData {_static=issue, _state=pullState})
     | key == editSearchKey = do
         withFixedElemAndParents s $ \_ _ parents -> do
           case findPullsParent parents of
@@ -105,7 +105,7 @@ instance ListDrawable Fixed 'SinglePullT where
     | key == mergeKey, issueState issue == StateOpen = do
         withFixedElemAndParents s $ \_ _ parents ->
           whenJust (findRepoParent parents) $ \(RepoNode (EntityData {_static=(owner, name)})) ->
-            openMergeModal issue owner name
+            openMergeModal issue pullState owner name
         return True
     | key == closeReopenKey = do
         liftIO $ void $ async $ do
