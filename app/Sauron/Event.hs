@@ -148,7 +148,7 @@ appEvent s@(_appModal -> Just modalState) e = case e of
             openNode (s ^. appBaseContext) variableEl elems el
         (V.EvKey c []) | c == refreshSelectedKey -> refreshModal s
         _ -> whenM (handleModalScrollingFull ZoomModalContent ev) $ clearAutoScrollTarget s
-    PullRequestModalState {_pullModalCommentMode, _pullModalNode=SinglePullNode (EntityData {_static=pullIssue})} ->
+    PullRequestModalState {_pullModalCommentMode, _pullModalNode=SinglePullNode (EntityData {_static=pullIssue, _state=pullState})} ->
       case _pullModalCommentMode of
         Just commentMode -> case ev of
           (V.EvKey (V.KChar 'q') [V.MCtrl]) -> closeModal s
@@ -168,7 +168,7 @@ appEvent s@(_appModal -> Just modalState) e = case e of
             (V.KChar 'm') | issueState pullIssue == StateOpen ->
               withRepoOfPull s $ \owner name -> do
                 leaveZoomModalForDirectModal s
-                openMergeModal pullIssue owner name
+                openMergeModal pullIssue pullState owner name
             _ -> whenM (handleModalScrollingFull ZoomModalContent ev) $ clearAutoScrollTarget s
           _ -> whenM (handleModalScrollingFull ZoomModalContent ev) $ clearAutoScrollTarget s
     HelpModalState -> case ev of

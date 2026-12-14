@@ -678,6 +678,8 @@ data ModalState f =
       _mergeIssue :: Issue
       , _mergeRepoOwner :: Name Owner
       , _mergeRepoName :: Name Repo
+      -- | How many commits the pull request has, once its details are fetched
+      , _mergeCommitCount :: Maybe Int
       , _mergeMethod :: MergeMethod
       -- | Commit title/message for the squash commit; empty means GitHub's default.
       -- Only shown for squash merges.
@@ -697,8 +699,8 @@ instance Eq (ModalState Fixed) where
     && tab1 == tab2 && file1 == file2 && commit1 == commit2 && expanded1 == expanded2
   (NewIssueModalState _t1 _b1 o1 n1 s1 _f1) == (NewIssueModalState _t2 _b2 o2 n2 s2 _f2) =
     o1 == o2 && n1 == n2 && s1 == s2
-  (MergeModalState issue1 owner1 name1 method1 _t1 _m1 _f1 submission1) == (MergeModalState issue2 owner2 name2 method2 _t2 _m2 _f2 submission2) =
-    issue1 == issue2 && owner1 == owner2 && name1 == name2 && method1 == method2 && submission1 == submission2
+  (MergeModalState issue1 owner1 name1 count1 method1 _t1 _m1 _f1 submission1) == (MergeModalState issue2 owner2 name2 count2 method2 _t2 _m2 _f2 submission2) =
+    issue1 == issue2 && owner1 == owner2 && name1 == name2 && count1 == count2 && method1 == method2 && submission1 == submission2
   HelpModalState == HelpModalState = True
   _ == _ = False
 

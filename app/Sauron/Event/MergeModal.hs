@@ -25,10 +25,12 @@ import Sauron.UI.Toast (showToast)
 import UnliftIO.Async
 
 
-openMergeModal :: Issue -> Name Owner -> Name Repo -> EventM ClickableName AppState ()
-openMergeModal issue owner name =
-  modify (appModal ?~ MergeModalState issue owner name MergeMethodMerge
+openMergeModal :: Issue -> PullNodeState -> Name Owner -> Name Repo -> EventM ClickableName AppState ()
+openMergeModal issue pullState owner name =
+  modify (appModal ?~ MergeModalState issue owner name commitCount MergeMethodMerge
     (titleEditorFor issue MergeMethodMerge) emptyMessageEditor MergeFocusMethods NotSubmitting)
+  where
+    commitCount = pullRequestCommits <$> fetchableCurrent (pullNodeStateDetails pullState)
 
 -- | The commit title the editor starts with, matching the web UI's squash default.
 -- For a merge commit it's empty, meaning GitHub's own default title.

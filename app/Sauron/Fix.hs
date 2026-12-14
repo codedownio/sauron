@@ -30,6 +30,7 @@ fixModal (MergeModalState {..}) = return $ MergeModalState {
   _mergeIssue = _mergeIssue
   , _mergeRepoOwner = _mergeRepoOwner
   , _mergeRepoName = _mergeRepoName
+  , _mergeCommitCount = _mergeCommitCount
   , _mergeMethod = _mergeMethod
   , _mergeCommitTitleEditor = _mergeCommitTitleEditor
   , _mergeCommitMessageEditor = _mergeCommitMessageEditor

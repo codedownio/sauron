@@ -51,7 +51,7 @@ renderMergeModal app (MergeModalState {_mergeIssue=(Issue {issueNumber=(IssueNum
       , str ". "
       , vBox [
           withAttr (if isSelected then boldText else normalAttr) $ str (methodName method)
-          , withAttr italicText $ strWrap (methodDescription method)
+          , withAttr italicText $ txtWrap (methodDescription _mergeCommitCount method)
           ]
       ]
       where
@@ -81,10 +81,26 @@ methodName MergeMethodMerge = "Create a merge commit"
 methodName MergeMethodSquash = "Squash and merge"
 methodName MergeMethodRebase = "Rebase and merge"
 
-methodDescription :: MergeMethod -> String
-methodDescription MergeMethodMerge = "All commits from this branch will be added to the base branch via a merge commit."
-methodDescription MergeMethodSquash = "The commits from this branch will be combined into one commit on the base branch."
-methodDescription MergeMethodRebase = "The commits from this branch will be rebased and added to the base branch."
+-- | What the method does, mentioning the number of commits when it's known.
+methodDescription :: Maybe Int -> MergeMethod -> Text
+methodDescription commitCount = \case
+  MergeMethodMerge -> [i|#{allCommits} from this branch will be added to the base branch via a merge commit.|]
+  MergeMethodSquash
+    | commitCount == Just 1 -> "The 1 commit from this branch will be added to the base branch."
+    | otherwise -> [i|#{theCommits} from this branch will be combined into one commit on the base branch.|]
+  MergeMethodRebase -> [i|#{theCommits} from this branch will be rebased and added to the base branch.|]
+  where
+    allCommits :: Text
+    allCommits = case commitCount of
+      Nothing -> "All commits"
+      Just 1 -> "The 1 commit"
+      Just n -> [i|All #{n} commits|]
+
+    theCommits :: Text
+    theCommits = case commitCount of
+      Nothing -> "The commits"
+      Just 1 -> "The 1 commit"
+      Just n -> [i|The #{n} commits|]
 
 keyHint :: String -> String -> Widget ClickableName
 keyHint keys desc = hBox [
