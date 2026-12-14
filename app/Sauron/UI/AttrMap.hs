@@ -140,6 +140,12 @@ attrToColor colorMode = ([
   -- Forms
   , (E.editFocusedAttr, V.black `on` V.yellow)
 
+  -- Search completion popup
+  , (searchCompletionBorderAttr, fg (select solarizedBlue))
+  , (searchCompletionSelectedAttr, select brightWhite `on` select buttonGrayBg)
+  , (searchCompletionDescriptionAttr, fg (select midGray))
+  , (searchCompletionWarningAttr, fg (select solarizedYellow))
+
   -- Event colors (GitHub-style)
   , (eventClosedColor, fg (select solarizedViolet))
   , (eventReopenedColor, fg (select solarizedGreen))
@@ -205,6 +211,10 @@ searchAttr = mkAttrName "search"
 selectedPageAttr = mkAttrName "selectedPage"
 notSelectedPageAttr = mkAttrName "notSelectedPage"
 pageEllipsesAttr = mkAttrName "pageEllipses"
+searchCompletionBorderAttr = mkAttrName "searchCompletionBorder"
+searchCompletionSelectedAttr = mkAttrName "searchCompletionSelected"
+searchCompletionDescriptionAttr = mkAttrName "searchCompletionDescription"
+searchCompletionWarningAttr = mkAttrName "searchCompletionWarning"
 
 -- * Stats box
 

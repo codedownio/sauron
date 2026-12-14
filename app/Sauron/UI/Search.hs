@@ -11,7 +11,7 @@ import Sauron.UI.AttrMap
 
 
 searchInfo :: AppState -> Int -> Search -> Widget ClickableName
-searchInfo appState identifier (SearchText t) = case _appForm appState of
-  Just (form, formIdentifier) | formIdentifier == identifier -> hLimit 30 $ renderForm form
-  _ -> withAttr searchAttr $ str (toString t)
-searchInfo _ _ SearchNone = withAttr searchAttr $ str "(no search)"
+searchInfo appState identifier search = case (_appForm appState, search) of
+  (Just (form, formIdentifier), _) | formIdentifier == identifier -> reportExtent SearchFormAnchor $ hLimit 30 $ renderForm form
+  (_, SearchText t) -> withAttr searchAttr $ str (toString t)
+  (_, SearchNone) -> withAttr searchAttr $ str "(no search)"

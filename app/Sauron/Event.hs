@@ -29,6 +29,7 @@ import Sauron.Event.PullModal
 import Sauron.Event.Paging
 import Sauron.Event.Refresh (refreshModal)
 import Sauron.Event.Search
+import Sauron.Event.SearchCompletion
 import Sauron.Event.Util
 import Sauron.HealthCheck.Stop (stopHealthCheckThreadsForChildren)
 import Sauron.Logging
@@ -181,28 +182,47 @@ appEvent s@(_appModal -> Just modalState) e = case e of
 
 -- Form events
 appEvent s@(_appForm -> Just (form, formIdentifier)) e = case e of
-  VtyEvent (V.EvKey V.KEsc []) -> modify (appForm .~ Nothing)
-  VtyEvent (V.EvKey V.KEnter []) -> do
-    withFixedElemAndParents s $ \_fixedEl (SomeNode el) parents -> do
-      -- Find the node that the form was opened for (by ident), which may
-      -- differ from the currently selected node (e.g. search opened from a
-      -- child single issue/PR targets the parent paginated node).
-      let targetNode = fromMaybe (SomeNode el) $
-            find (\(SomeNode n) -> _ident (getEntityData n) == formIdentifier) (toList parents)
-      case targetNode of
-        SomeNode targetEl -> do
-          atomically $ updateSearchForNode targetEl $ case formState form of
-            "" -> SearchNone
-            t -> SearchText t
-          -- Move selection to the target node (relevant when search was
-          -- opened from a child node like a single issue/PR)
-          do
-            expandedList <- gets (^. appMainList)
-            forM_ (Vec.findIndex (\(SomeNode n) -> _ident (getEntityData n) == formIdentifier) (listElements expandedList)) $ \idx ->
-              modify (appMainList %~ listMoveTo idx)
-          void $ refreshLine (s ^. appBaseContext) targetEl parents
-    modify (appForm .~ Nothing)
-  _ -> zoom (appForm . _Just . _1) $ handleFormEvent e
+  -- Ctrl+G (or Esc) hides the completion popup first, then closes the search. Ctrl+G is the one
+  -- advertised, since Esc waits on the terminal's escape timeout. Esc is matched with any
+  -- modifiers: one that arrives together with a mouse report is read as Meta+Esc.
+  VtyEvent (V.EvKey (V.KChar 'g') [V.MCtrl]) -> unlessM hideSearchCompletion closeSearchForm
+  VtyEvent (V.EvKey V.KEsc _) -> unlessM hideSearchCompletion closeSearchForm
+  VtyEvent (V.EvKey V.KEnter []) -> unlessM (handleSearchCompletionKey V.KEnter) $ case searchFormError s of
+    Just err -> showToast ToastError err
+    Nothing -> submitSearch
+  VtyEvent (V.EvKey key []) -> unlessM (handleSearchCompletionKey key) handleInForm
+  AppEvent (SearchSyntaxLoaded loadedIdent syntax) | loadedIdent == formIdentifier ->
+    modify (appSearchCompletion . _Just %~ \c -> c { searchCompletionStateSyntax = syntax })
+  _ -> handleInForm
+  where
+    closeSearchForm = modify ((appForm .~ Nothing) . (appSearchCompletion .~ Nothing))
+
+    submitSearch = do
+      withFixedElemAndParents s $ \_fixedEl (SomeNode el) parents -> do
+        -- Find the node that the form was opened for (by ident), which may
+        -- differ from the currently selected node (e.g. search opened from a
+        -- child single issue/PR targets the parent paginated node).
+        let targetNode = fromMaybe (SomeNode el) $
+              find (\(SomeNode n) -> _ident (getEntityData n) == formIdentifier) (toList parents)
+        case targetNode of
+          SomeNode targetEl -> do
+            atomically $ updateSearchForNode targetEl $ case formState form of
+              "" -> SearchNone
+              t -> SearchText t
+            -- Move selection to the target node (relevant when search was
+            -- opened from a child node like a single issue/PR)
+            do
+              expandedList <- gets (^. appMainList)
+              forM_ (Vec.findIndex (\(SomeNode n) -> _ident (getEntityData n) == formIdentifier) (listElements expandedList)) $ \idx ->
+                modify (appMainList %~ listMoveTo idx)
+            void $ refreshLine (s ^. appBaseContext) targetEl parents
+      closeSearchForm
+
+    -- Typing changes the suggestions, so drop the one picked with the arrow keys
+    handleInForm = do
+      zoom (appForm . _Just . _1) $ handleFormEvent e
+      whenM (gets ((/= Just (formState form)) . fmap (formState . fst) . _appForm)) $
+        modify (appSearchCompletion . _Just %~ \c -> c { searchCompletionStatePicked = Nothing })
 
 appEvent s (VtyEvent e) = case e of
   -- Ctrl+L toggles the split-screen log view

@@ -47,6 +47,7 @@ import Sauron.UI.Modals.MergeModal (renderMergeModal)
 import Sauron.UI.Modals.NewIssueModal (renderNewIssueModal)
 import Sauron.UI.Modals.PullModal (renderPullRequestModal)
 import Sauron.UI.Modals.ZoomModal (renderZoomModal)
+import Sauron.UI.SearchCompletion (searchCompletionPopup)
 import Sauron.UI.TopBox (topBox)
 import Sauron.UnicodeWidthTable (WidthTableMode(..), buildAndSaveWidthTable, loadWidthTable)
 import System.FilePath ((</>))
@@ -75,7 +76,7 @@ mkApp colorMode = App {
 
 drawUI :: AppState -> [Widget ClickableName]
 drawUI app = maybe id (:) (renderToasts app) $ case _appModal app of
-  Nothing -> [ui]
+  Nothing -> maybe id (:) (searchCompletionPopup app) [ui]
   Just modalState -> case modalState of
     NewIssueModalState {} -> [renderNewIssueModal app modalState, dimmedUi]
     MergeModalState {} -> [renderMergeModal app modalState, dimmedUi]
@@ -177,6 +178,7 @@ runApp cliArgs@(CliArgs {cliConfigFile, cliShowAllRepos, cliColorMode}) = do
           , _appModalRefreshing = False
 
           , _appForm = Nothing
+          , _appSearchCompletion = Nothing
 
 
           , _appMainListVariable = listElems

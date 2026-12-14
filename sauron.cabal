@@ -1,6 +1,6 @@
 cabal-version: 1.12
 
--- This file has been generated from package.yaml by hpack version 0.39.1.
+-- This file has been generated from package.yaml by hpack version 0.39.6.
 --
 -- see: https://github.com/sol/hpack
 
@@ -42,6 +42,7 @@ executable sauron
       Sauron.Event.PullModal
       Sauron.Event.Refresh
       Sauron.Event.Search
+      Sauron.Event.SearchCompletion
       Sauron.Event.Util
       Sauron.Expanding
       Sauron.Fetch.Branch
@@ -75,6 +76,10 @@ executable sauron
       Sauron.OAuth
       Sauron.Options
       Sauron.SampleConfig
+      Sauron.Search.Branch
+      Sauron.Search.Completion
+      Sauron.Search.Issue
+      Sauron.Search.Repo
       Sauron.Setup.AllReposForUser
       Sauron.Setup.Common
       Sauron.Setup.ReposFromCurrentDirectory
@@ -115,6 +120,7 @@ executable sauron
       Sauron.UI.Pull
       Sauron.UI.Repo
       Sauron.UI.Search
+      Sauron.UI.SearchCompletion
       Sauron.UI.Statuses
       Sauron.UI.Syntax
       Sauron.UI.TimelineBorder
