@@ -7,55 +7,48 @@ on:
 
 jobs:
   stack:
-    name: stack / ghc ${{ matrix.ghc }}
+    name: stack
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - ghc: "9.12.2"
-          yaml: "stack.yaml"
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
 
-    - uses: cachix/install-nix-action@v27
+    - uses: cachix/install-nix-action@v31
+
+    - uses: nix-community/cache-nix-action@v7
+      name: Cache /nix/store
       with:
-        # release-24.05
-        nix_path: nixpkgs=https://github.com/NixOS/nixpkgs/archive/74435c9234c751e6786c5f3fd34ff6b0f0c13bd1.tar.gz
+        primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-
+        gc-max-store-size-linux: 5G
 
-    - uses: haskell-actions/setup@v2
-      name: Setup Haskell Stack
-      with:
-        ghc-version: ${{ matrix.ghc }}
-        enable-stack: true
-        stack-version: "latest"
+    # The build runs in the flake's dev shell, through the same .envrc as local development
+    - name: Set up direnv
+      run: |
+        nix profile install --inputs-from . nixpkgs#direnv
+        direnv allow
+        direnv exec . ghc --version
 
-    - uses: actions/cache/restore@v4
+    - uses: actions/cache/restore@v5
       name: Cache restore ~/.stack
       id: cache-restore
       with:
         path: ~/.stack
-        key: ${{ runner.os }}-${{ matrix.ghc }}-${{ matrix.yaml }}-stack
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libpcre3-dev
+        key: stack-${{ runner.os }}-${{ hashFiles('stack.yaml', 'stack.yaml.lock', 'package.yaml') }}
+        restore-keys: stack-${{ runner.os }}-
 
     - name: Build
-      run: |
-        stack build --stack-yaml ${{matrix.yaml}} --system-ghc --test --bench --no-run-tests --no-run-benchmarks
+      run: direnv exec . stack build --test --bench --no-run-tests --no-run-benchmarks
 
     - name: Test
       if: always()
-      run: stack test --stack-yaml ${{matrix.yaml}} --system-ghc
+      run: direnv exec . stack test
 
-    - uses: actions/cache/save@v4
+    - uses: actions/cache/save@v5
       if: always() && steps.cache-restore.outputs.cache-hit != 'true'
       with:
         path: ~/.stack
-        key: ${{ runner.os }}-${{ matrix.ghc }}-${{ matrix.yaml }}-stack
+        key: ${{ steps.cache-restore.outputs.cache-primary-key }}
 
   # nix:
   #   name: nix build .#${{ matrix.output }}
@@ -70,7 +63,7 @@ jobs:
   #       # - output: static
 
   #   steps:
-  #   - uses: actions/checkout@v4
+  #   - uses: actions/checkout@v6
 
   #   - uses: cachix/install-nix-action@v27
   #     with:

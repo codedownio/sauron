@@ -69,6 +69,17 @@
           ];
         }).flake {};
 
+        # The compiler and C libraries the stack build needs
+        buildDeps = with pkgs; [
+          gmp
+          ncurses
+          pcre
+          pkg-config
+          zlib
+
+          pkgs.haskell.compiler.ghc9122
+        ];
+
         version = flake.packages."sauron:exe:sauron".version;
 
         mkGithubArtifacts = binary: system: exeSuffix:
@@ -84,14 +95,7 @@
         {
           devShells = {
             default = pkgs.mkShell {
-              buildInputs = with pkgs; [
-                gmp
-                ncurses
-                pcre
-                pkg-config
-                zlib
-
-                pkgs.haskell.compiler.ghc9122
+              buildInputs = buildDeps ++ [
                 (pkgs.haskell-language-server.override { supportedGhcVersions = ["9122"]; })
 
                 (pkgs.vhs.overrideAttrs (old: {
@@ -100,6 +104,12 @@
                   ];
                 }))
               ];
+            };
+
+            # What CI needs to build and test with stack. The default shell's HLS and patched vhs
+            # aren't in the binary cache, so CI would have to build them.
+            ci = pkgs.mkShell {
+              buildInputs = buildDeps ++ [ pkgs.stack ];
             };
           };
 
