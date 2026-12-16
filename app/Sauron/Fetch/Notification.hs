@@ -20,6 +20,7 @@ import Sauron.Actions.Util (withGithubApiSemaphore, githubWithLogging)
 import Sauron.Fetch.Core
 import Sauron.Fetch.Issue (fetchIssueCommentsAndEvents)
 import Sauron.Fetch.NotificationStates (fetchNotificationSubjectStates, notificationToQueryItem)
+import Sauron.Search.Notification (parseNotificationSearch)
 import Sauron.Types
 import UnliftIO.Async (async)
 
@@ -29,7 +30,13 @@ fetchNotifications :: (
 fetchNotifications (PaginatedNotificationsNode (EntityData {..})) = do
   bc <- ask
 
-  (_, PageInfo {pageInfoCurrentPage=requestedPage}, _) <- readTVarIO _state
+  (search, PageInfo {pageInfoCurrentPage=requestedPage}, _) <- readTVarIO _state
+
+  -- The endpoint can't filter, so the search is applied to the whole list here
+  let applySearch fetched = do
+        notifications <- first show fetched
+        matches <- parseNotificationSearch (searchQueryText search)
+        return (V.filter matches notifications)
 
   -- The notifications endpoint has no total-count field, so we fetch the whole list (FetchAll
   -- follows every page) to get an accurate count. We keep every notification in _children (so the
@@ -37,27 +44,18 @@ fetchNotifications (PaginatedNotificationsNode (EntityData {..})) = do
   -- slice out the current page at display time; here we just derive the page info from the total.
   bracketOnError_ (atomically $ modifyTVar' _state $ \(s, p, f) -> (s, p, Fetching (fetchableCurrent f)))
                   (atomically $ modifyTVar' _state $ \(s, p, _) -> (s, p, Errored "Fetch failed with exception.")) $
-    withGithubApiSemaphore (githubWithLogging (getNotificationsR optionsAll FetchAll)) >>= \case
+    (applySearch <$> withGithubApiSemaphore (githubWithLogging (getNotificationsR optionsAll FetchAll))) >>= \case
       Left err -> atomically $ do
         (s, p, _) <- readTVar _state
-        writeTVar _state (s, p, Errored (show err))
+        writeTVar _state (s, p, Errored err)
         writeTVar _children []
       Right notifications -> do
         let count = V.length notifications
-        let totalPages = max 1 ((count + notificationPageSize - 1) `div` notificationPageSize)
-        let currentPage = min (max 1 requestedPage) totalPages
-        let pageInfo = PageInfo {
-              pageInfoCurrentPage = currentPage
-              , pageInfoFirstPage = if currentPage > 1 then Just 1 else Nothing
-              , pageInfoPrevPage = if currentPage > 1 then Just (currentPage - 1) else Nothing
-              , pageInfoNextPage = if currentPage < totalPages then Just (currentPage + 1) else Nothing
-              , pageInfoLastPage = if currentPage < totalPages then Just totalPages else Nothing
-              }
         children' <- atomically $ forM (V.toList notifications) $ \notification ->
           SingleNotificationNode <$> makeEmptyElemWithState bc notification (NotificationState NotFetched Nothing True) "" (_depth + 1)
         atomically $ do
           (s, _, _) <- readTVar _state
-          writeTVar _state (s, pageInfo, Fetched count)
+          writeTVar _state (s, localPageInfo notificationPageSize requestedPage count, Fetched count)
           writeTVar _children children'
 
   -- Batch-fetch subject states (open/closed/merged/draft) via a single GraphQL query

@@ -155,7 +155,7 @@ isSearchable s = case snd <$> listSelectedElement (s ^. appMainList) of
 isSearchable' :: SomeNode f -> Bool
 isSearchable' (SomeNode (PaginatedIssuesNode {})) = True
 isSearchable' (SomeNode (PaginatedPullsNode {})) = True
-isSearchable' (SomeNode (PaginatedWorkflowsNode {})) = False
+isSearchable' (SomeNode (PaginatedWorkflowsNode {})) = True
 isSearchable' (SomeNode (PaginatedReposNode {})) = True
 isSearchable' (SomeNode (PaginatedBranchesNode {})) = True
 isSearchable' (SomeNode (PaginatedYourBranchesNode {})) = True

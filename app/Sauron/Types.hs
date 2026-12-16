@@ -35,6 +35,7 @@ import Lens.Micro
 import Lens.Micro.TH
 import Network.HTTP.Client (Manager)
 import Relude
+import Sauron.Search.Completion (SearchSyntax)
 import qualified Text.Show
 import UnliftIO.Async
 import WEditorBrick.WrappingEditor (WrappingEditor)
@@ -430,6 +431,7 @@ data ClickableName =
   | InnerViewport Text
   | InfoBar
   | TextForm
+  | SearchFormAnchor
   | CommentEditor
   | ZoomModalContent
   | LogSplitContent
@@ -548,6 +550,10 @@ data Search = SearchText Text
             | SearchNone
   deriving (Show, Eq)
 
+searchQueryText :: Search -> Text
+searchQueryText (SearchText t) = t
+searchQueryText SearchNone = ""
+
 data PageInfo = PageInfo {
   pageInfoCurrentPage :: Int
   , pageInfoFirstPage :: Maybe Int
@@ -590,6 +596,8 @@ data AppEvent =
   | LogEntryAdded LogEntry
   | ToastFired ToastLevel Text
   | ToastWidgetFired ToastLevel (Widget ClickableName)
+  -- | More suggestions arrived for the search form opened on the node with this ident
+  | SearchSyntaxLoaded Int SearchSyntax
 
 data ScrollTarget =
   ScrollToBeginning
@@ -747,6 +755,8 @@ data AppState = AppState {
   , _appModalRefreshing :: Bool
 
   , _appForm :: Maybe (Form Text AppEvent ClickableName, Int)
+  -- | The completion popup for the open search form, when its node has a search syntax
+  , _appSearchCompletion :: Maybe SearchCompletionState
 
   , _appMainListVariable :: V.Vector (SomeNode Variable)
   , _appMainList :: L.List ClickableName (SomeNode Fixed)
@@ -771,6 +781,14 @@ data AppState = AppState {
   , _appDetailsExpanded :: DetailsExpanded
 
   , _appToasts :: [(ToastLevel, Widget ClickableName, Int)]
+  }
+
+data SearchCompletionState = SearchCompletionState {
+  searchCompletionStateSyntax :: SearchSyntax
+  -- | The suggestion picked with the arrow keys, if any (see 'selectedSuggestion')
+  , searchCompletionStatePicked :: Maybe Int
+  -- | Hidden with Ctrl+G so the search can be typed without it; Tab shows it again
+  , searchCompletionStateHidden :: Bool
   }
 
 data DetailsExpanded = DetailsCollapsed | DetailsExpanded

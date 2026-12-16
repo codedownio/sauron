@@ -3,6 +3,7 @@
 module Sauron.Fetch.Core (
   fetchPaginatedWithState
   , pageSize
+  , localPageInfo
 
   , makeEmptyElemWithState
 ) where
@@ -25,6 +26,20 @@ import Sauron.Types
 -- | Default page size for GitHub API requests
 pageSize :: Int
 pageSize = 10
+
+
+-- | Page info for a list that's fetched whole and paged through locally.
+localPageInfo :: Int -> Int -> Int -> PageInfo
+localPageInfo size requestedPage total = PageInfo {
+  pageInfoCurrentPage = currentPage
+  , pageInfoFirstPage = Just 1
+  , pageInfoPrevPage = if currentPage > 1 then Just (currentPage - 1) else Nothing
+  , pageInfoNextPage = if currentPage < totalPages then Just (currentPage + 1) else Nothing
+  , pageInfoLastPage = Just totalPages
+  }
+  where
+    totalPages = max 1 ((total + size - 1) `div` size)
+    currentPage = max 1 (min totalPages requestedPage)
 
 
 -- | Create an empty element with a specific initial state

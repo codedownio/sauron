@@ -8,7 +8,6 @@ module Sauron.UI.Pagination (
   ) where
 
 import Brick
-import Brick.Forms
 import Brick.Widgets.Center (hCenter)
 import Control.Monad
 import qualified Data.List as L
@@ -21,7 +20,7 @@ import Relude
 import Sauron.Actions.Util (findRepoParent)
 import Sauron.Event.Helpers (withFixedElemAndParents)
 import Sauron.Event.NewIssueModal (openNewIssueModal)
-import Sauron.Event.Search (ensureNonEmptySearch)
+import Sauron.Event.SearchCompletion (openSearchForm)
 import Sauron.Types
 import Sauron.UI.Search (searchInfo)
 import Sauron.UI.AttrMap
@@ -64,7 +63,8 @@ instance ListDrawable Fixed 'PaginatedPullsT where
 instance ListDrawable Fixed 'PaginatedWorkflowsT where
   drawLine appState ed@(EntityData {_state=(search, pageInfo, fetchable)}) =
     drawPaginatedLine (Just jumpToActionsKey) "Actions" appState ed search pageInfo fetchable
-  -- Workflows are not searchable
+  getExtraTopBoxWidgets _ _ = searchableExtraWidgets
+  handleHotkey s key ed = searchableHandleHotkey s key ed
 
 instance ListDrawable Fixed 'PaginatedBranchesT where
   drawLine appState ed@(EntityData {_state=(search, pageInfo, fetchable)}) =
@@ -197,10 +197,9 @@ searchableExtraWidgets =
   ]
 
 searchableHandleHotkey :: AppState -> V.Key -> EntityData Fixed a -> EventM ClickableName AppState Bool
-searchableHandleHotkey s key (EntityData {_ident})
+searchableHandleHotkey s key _
   | key == editSearchKey = do
-      withFixedElemAndParents s $ \_ (SomeNode variableEl) _ -> do
-        searchText <- liftIO $ atomically $ ensureNonEmptySearch variableEl
-        modify (appForm ?~ (newForm [editTextField id TextForm (Just 1)] searchText, _ident))
+      withFixedElemAndParents s $ \_ (SomeNode variableEl) parents ->
+        openSearchForm (s ^. appBaseContext) variableEl parents
       return True
 searchableHandleHotkey _ _ _ = return False

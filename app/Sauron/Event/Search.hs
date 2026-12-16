@@ -4,7 +4,6 @@
 module Sauron.Event.Search (
   updateSearchForNode
   , getCurrentSearch
-  , ensureNonEmptySearch
 ) where
 
 import Lens.Micro
@@ -35,10 +34,3 @@ getCurrentSearch (PaginatedStaleBranchesNode (EntityData {_state})) = (^. _1) <$
 getCurrentSearch (PaginatedNotificationsNode (EntityData {_state})) = (^. _1) <$> readTVar _state
 getCurrentSearch (PaginatedBranchesNode (EntityData {_state})) = (^. _1) <$> readTVar _state
 getCurrentSearch _ = return SearchNone
-
-ensureNonEmptySearch :: Node Variable a -> STM Text
-ensureNonEmptySearch node = getCurrentSearch node >>= \case
-  SearchNone -> do
-    updateSearchForNode node (SearchText "")
-    return ""
-  SearchText t -> return t

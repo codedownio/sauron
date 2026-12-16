@@ -36,7 +36,6 @@ module Sauron.UI.Issue (
   ) where
 
 import Brick
-import Brick.Forms
 import Brick.Widgets.Border (border)
 import Control.Lens
 import Control.Monad
@@ -51,7 +50,7 @@ import Sauron.Actions
 import Sauron.Actions.Util (findRepoParent, findIssuesParent)
 import Sauron.Event.CommentModal (openZoomAndComment)
 import Sauron.Event.Helpers
-import Sauron.Event.Search (ensureNonEmptySearch)
+import Sauron.Event.SearchCompletion (openSearchForm)
 import Sauron.Fetch.Issue (fetchIssueComments)
 import Sauron.Mutations.Issue (closeIssue, reopenIssue)
 import Sauron.Types
@@ -106,12 +105,9 @@ instance ListDrawable Fixed 'SingleIssueT where
 
   handleHotkey s key (EntityData {_static=issue})
     | key == editSearchKey = do
-        withFixedElemAndParents s $ \_ _ parents -> do
-          case findIssuesParent parents of
-            Just issuesNode@(PaginatedIssuesNode ed) -> do
-              searchText <- liftIO $ atomically $ ensureNonEmptySearch issuesNode
-              modify (appForm ?~ (newForm [editTextField id TextForm (Just 1)] searchText, _ident ed))
-            _ -> return ()
+        withFixedElemAndParents s $ \_ _ parents ->
+          whenJust (findIssuesParent parents) $ \issuesNode ->
+            openSearchForm (s ^. appBaseContext) issuesNode parents
         return True
     | key == zoomModalKey = do
         withFixedElemAndParents s $ \(SomeNode _) (SomeNode variableEl) parents -> do
