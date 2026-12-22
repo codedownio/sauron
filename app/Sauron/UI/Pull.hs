@@ -11,7 +11,6 @@ module Sauron.UI.Pull (
   ) where
 
 import Brick
-import Brick.Forms
 import Brick.Widgets.Border (border, hBorder)
 import Control.Monad
 import Data.String.Interpolate
@@ -28,7 +27,7 @@ import Sauron.Event.CommentModal (openZoomAndComment)
 import Sauron.Event.Helpers (withFixedElemAndParents)
 import Sauron.Event.MergeModal (openMergeModal)
 import Sauron.Event.PullModal (openPullModalOnTab)
-import Sauron.Event.Search (ensureNonEmptySearch)
+import Sauron.Event.SearchCompletion (openSearchForm)
 import Sauron.Fetch.Pull (fetchPullComments)
 import Sauron.Types
 import Sauron.UI.AttrMap
@@ -88,12 +87,9 @@ instance ListDrawable Fixed 'SinglePullT where
 
   handleHotkey s key (EntityData {_static=issue, _state=pullState})
     | key == editSearchKey = do
-        withFixedElemAndParents s $ \_ _ parents -> do
-          case findPullsParent parents of
-            Just pullsNode@(PaginatedPullsNode ed) -> do
-              searchText <- liftIO $ atomically $ ensureNonEmptySearch pullsNode
-              modify (appForm ?~ (newForm [editTextField id TextForm (Just 1)] searchText, _ident ed))
-            _ -> return ()
+        withFixedElemAndParents s $ \_ _ parents ->
+          whenJust (findPullsParent parents) $ \pullsNode ->
+            openSearchForm (s ^. appBaseContext) pullsNode parents
         return True
     | key == zoomModalKey = True <$ openPullModalOnTab s TabConversation
     | key == commentKey = do
