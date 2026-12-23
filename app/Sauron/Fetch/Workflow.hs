@@ -35,8 +35,9 @@ fetchWorkflows owner name refreshRepoHealth (PaginatedWorkflowsNode (EntityData 
     Left err -> atomically $ do
       setFetchable (Errored err)
       swapChildrenClearingRemoved _children []
-    Right (WorkflowSearch {workflowSearchStatuses=statuses@(_:_:_), workflowSearchMod}) ->
-      fetchMultipleStatuses bc statuses workflowSearchMod
+    Right (WorkflowSearch {workflowSearchStatuses, workflowSearchExcluded, workflowSearchMod})
+      | length workflowSearchStatuses > 1 || not (null workflowSearchExcluded) ->
+          fetchLocallyPaged bc workflowSearchStatuses workflowSearchExcluded workflowSearchMod
     Right (WorkflowSearch {workflowSearchStatuses, workflowSearchMod}) ->
       fetchPaginatedWithState (workflowRunsR owner name (workflowSearchMod <> foldMap optionsWorkflowRunStatus workflowSearchStatuses)) _state $ \case
         Left err -> do
@@ -58,16 +59,17 @@ fetchWorkflows owner name refreshRepoHealth (PaginatedWorkflowsNode (EntityData 
       (s, p, _) <- readTVar _state
       writeTVar _state (s, p, fetchable)
 
-    -- | The endpoint takes one status at a time, so fetch the first 100 runs of each and merge them,
-    -- paging through the result locally.
-    fetchMultipleStatuses bc statuses runMod =
+    -- | For what the endpoint can't do in one request: several statuses (it takes one at a time) or
+    -- excluded ones (it can't exclude). Fetch the latest 100 runs for each status (or for any status),
+    -- merge them, drop the excluded ones, and page through the result locally.
+    fetchLocallyPaged bc statuses excluded runMod =
       bracketOnError_ (atomically $ do
                         (s, p, f) <- readTVar _state
                         writeTVar _state (s, p, Fetching (fetchableCurrent f)))
                       (atomically $ setFetchable (Errored "Fetch failed with exception.")) $ do
-        results <- forM statuses $ \status ->
+        results <- forM (if null statuses then [mempty] else optionsWorkflowRunStatus <$> statuses) $ \statusMod ->
           withGithubApiSemaphore $ githubWithLogging $
-            workflowRunsR owner name (runMod <> optionsWorkflowRunStatus status) (FetchPage (PageParams (Just 100) (Just 1)))
+            workflowRunsR owner name (runMod <> statusMod) (FetchPage (PageParams (Just 100) (Just 1)))
         atomically $ case sequence results of
           Left err -> do
             setFetchable (Errored (show err))
@@ -76,11 +78,14 @@ fetchWorkflows owner name refreshRepoHealth (PaginatedWorkflowsNode (EntityData 
             -- A run can change status between the requests and turn up twice
             let runs = concatMap (V.toList . withTotalCountItems) pages
                      & ordNubOn workflowRunWorkflowRunId
+                     & filter (\run -> not (any (hasStatus run) excluded))
                      & sortOn (Down . workflowRunCreatedAt)
             (s, PageInfo {pageInfoCurrentPage=requestedPage}, _) <- readTVar _state
             let pageInfo = localPageInfo pageSize requestedPage (length runs)
             writeTVar _state (s, pageInfo, Fetched (length runs))
             setRuns bc (take pageSize (drop ((pageInfoCurrentPage pageInfo - 1) * pageSize) runs))
+
+    hasStatus run status = workflowRunStatus run == status || workflowRunConclusion run == Just status
 
     -- | Preserve existing workflow nodes (and their health check threads, toggle state etc.)
     setRuns bc runs = do

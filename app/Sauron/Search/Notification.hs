@@ -58,6 +58,7 @@ notificationSearchSyntax notifications = SearchSyntax {
     ]
   , searchSyntaxHint = Just "Words without a filter match the title. Put - before a filter to exclude it."
   , searchSyntaxCheck = either (Just . SearchError) (const Nothing) . parseNotificationSearch
+  , searchSyntaxNegatable = const True
   }
 
 repoFullName :: RepoRef -> Text
