@@ -102,7 +102,7 @@ aggregateCheckRuns runs
   | WorkflowFailed `elem` statuses = WorkflowFailed
   -- Neutral/skipped check runs don't block a commit on GitHub (it still shows a green check),
   -- so treat them as passing: any non-failing mix of success/neutral/skipped reads as success.
-  | all (`elem` [WorkflowSuccess, WorkflowNeutral]) statuses = WorkflowSuccess
+  | all (`elem` [WorkflowSuccess, WorkflowSkipped, WorkflowNeutral]) statuses = WorkflowSuccess
   | otherwise = WorkflowNeutral
   where
     statuses = map checkRunToStatus runs
@@ -119,7 +119,7 @@ checkRunToStatus cr =
         Just CheckRunTimedOut -> WorkflowFailed
         Just CheckRunCancelled -> WorkflowCancelled
         Just CheckRunNeutral -> WorkflowNeutral
-        Just CheckRunSkipped -> WorkflowNeutral
+        Just CheckRunSkipped -> WorkflowSkipped
         Just CheckRunActionRequired -> WorkflowPending
         Just CheckRunStartupFailure -> WorkflowFailed
         Just CheckRunStale -> WorkflowNeutral

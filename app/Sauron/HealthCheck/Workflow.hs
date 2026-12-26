@@ -41,6 +41,7 @@ isWorkflowCompleted status = case chooseWorkflowStatus status of
   WorkflowSuccess -> True
   WorkflowFailed -> True
   WorkflowCancelled -> True
+  WorkflowSkipped -> True
   WorkflowNeutral -> True
   _ -> False
 

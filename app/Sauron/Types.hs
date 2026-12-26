@@ -481,6 +481,7 @@ data WorkflowStatus =
   | WorkflowRunning
   | WorkflowFailed
   | WorkflowCancelled
+  | WorkflowSkipped
   | WorkflowNeutral
   | WorkflowUnknown
   deriving (Show, Eq)

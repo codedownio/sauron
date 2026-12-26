@@ -276,7 +276,7 @@ workflowInner (WorkflowRun {..}) jobs _wfState = vBox $ [
 workflowIsInProgress :: WorkflowRun -> Bool
 workflowIsInProgress wf =
   chooseWorkflowStatus (fromMaybe (workflowRunStatus wf) (workflowRunConclusion wf))
-    `notElem` [WorkflowSuccess, WorkflowFailed, WorkflowCancelled, WorkflowNeutral]
+    `notElem` [WorkflowSuccess, WorkflowFailed, WorkflowCancelled, WorkflowSkipped, WorkflowNeutral]
 
 -- | The "1 running / 54 not started" summary row, or Nothing if no job statuses are known yet.
 workflowJobSummary :: [Node Fixed SingleJobT] -> Maybe (Widget n)
@@ -291,12 +291,14 @@ workflowJobSummary jobs
     running = length [() | WorkflowRunning <- jobStatuses]
     notStarted = length [() | s <- jobStatuses, s `elem` [WorkflowPending, WorkflowNeutral, WorkflowUnknown]]
     cancelled = length [() | WorkflowCancelled <- jobStatuses]
+    skipped = length [() | WorkflowSkipped <- jobStatuses]
 
     parts = catMaybes [
       ifPositive succeeded $ withAttr greenCheckAttr (str [i|#{succeeded}|]) <+> str " succeeded"
       , ifPositive failed $ withAttr redXAttr (str [i|#{failed}|]) <+> str " failed"
       , ifPositive running $ withAttr queuedAttr (str [i|#{running}|]) <+> str " running"
       , ifPositive cancelled $ withAttr cancelledAttr (str [i|#{cancelled}|]) <+> str " cancelled"
+      , ifPositive skipped $ withAttr skippedAttr (str [i|#{skipped}|]) <+> str " skipped"
       , ifPositive notStarted $ withAttr queuedAttr (str [i|#{notStarted}|]) <+> str " not started"
       ]
 

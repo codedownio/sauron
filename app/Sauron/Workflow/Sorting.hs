@@ -20,15 +20,16 @@ import Sauron.UI.Statuses (chooseWorkflowStatus)
 type JobSortKey = (Int, Data.Ord.Down NominalDiffTime, Text)
 
 -- | Rank for "Sort by failures" mode, bubbling more interesting statuses to the top:
--- failed -> running -> pending -> cancelled/neutral/unknown -> success.
+-- failed -> running -> pending -> cancelled/skipped/neutral/unknown -> success.
 workflowStatusRank :: WorkflowStatus -> Int
 workflowStatusRank WorkflowFailed = 0
 workflowStatusRank WorkflowRunning = 1
 workflowStatusRank WorkflowPending = 2
 workflowStatusRank WorkflowCancelled = 3
-workflowStatusRank WorkflowNeutral = 4
-workflowStatusRank WorkflowUnknown = 5
-workflowStatusRank WorkflowSuccess = 6
+workflowStatusRank WorkflowSkipped = 4
+workflowStatusRank WorkflowNeutral = 5
+workflowStatusRank WorkflowUnknown = 6
+workflowStatusRank WorkflowSuccess = 7
 
 jobSortKey :: WorkflowJobSortBy -> UTCTime -> Maybe Job -> JobSortKey
 jobSortKey workflowJobSortBy now mj = case workflowJobSortBy of
