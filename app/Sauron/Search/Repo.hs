@@ -12,6 +12,7 @@ repoSearchSyntax owners languages = SearchSyntax {
   searchSyntaxFilters = filters
   , searchSyntaxHint = Just "Words without a filter search names and descriptions. Put - before a filter to exclude it."
   , searchSyntaxCheck = checkQualifiers filters
+  , searchSyntaxNegatable = const True
   }
   where
     filters = [

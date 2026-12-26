@@ -48,6 +48,7 @@ attrToColor colorMode = ([
 
   -- Workflow icons
   , (cancelledAttr, fg (select midGray))
+  , (skippedAttr, fg (select midGray) & flip V.withStyle V.dim)
   , (greenCheckAttr, fg V.green)
   , (redXAttr, fg V.red)
   , (ellipsesAttr, fg (select midGray))
@@ -223,6 +224,7 @@ starsAttr = mkAttrName "stars"
 -- * Workflow icons
 
 cancelledAttr = mkAttrName "cancelled"
+skippedAttr = mkAttrName "skipped"
 greenCheckAttr = mkAttrName "greenCheck"
 redXAttr = mkAttrName "redX"
 ellipsesAttr = mkAttrName "ellipses"

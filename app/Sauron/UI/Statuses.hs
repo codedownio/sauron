@@ -70,6 +70,7 @@ statusToIconAnimated _ WorkflowPending = queuedIcon
 statusToIconAnimated counter WorkflowRunning = getSpinningIcon counter
 statusToIconAnimated _ WorkflowFailed = redX
 statusToIconAnimated _ WorkflowCancelled = cancelled
+statusToIconAnimated _ WorkflowSkipped = skipped
 statusToIconAnimated _ WorkflowNeutral = neutral
 statusToIconAnimated _ WorkflowUnknown = unknown
 
@@ -77,6 +78,7 @@ queuedIcon :: Widget n
 queuedIcon = withAttr queuedAttr (str "●")
 
 cancelled = withAttr cancelledAttr (str "⊘")
+skipped = withAttr skippedAttr (str "⊝")
 greenCheck = withAttr greenCheckAttr (str "✓")
 redX = withAttr redXAttr (str "✗")
 neutral = withAttr neutralAttr (str "○")
@@ -88,7 +90,7 @@ chooseWorkflowStatus "action_required" = WorkflowPending
 chooseWorkflowStatus "cancelled" = WorkflowCancelled
 chooseWorkflowStatus "failure" = WorkflowFailed
 chooseWorkflowStatus "neutral" = WorkflowNeutral
-chooseWorkflowStatus "skipped" = WorkflowCancelled
+chooseWorkflowStatus "skipped" = WorkflowSkipped
 chooseWorkflowStatus "stale" = WorkflowNeutral
 chooseWorkflowStatus "success" = WorkflowSuccess
 chooseWorkflowStatus "timed_out" = WorkflowFailed

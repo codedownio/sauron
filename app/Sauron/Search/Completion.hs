@@ -31,6 +31,8 @@ data SearchSyntax = SearchSyntax {
   , searchSyntaxHint :: Maybe Text
   -- | Check the whole search text. Only a 'SearchError' stops it being submitted.
   , searchSyntaxCheck :: Text -> Maybe SearchProblem
+  -- | Whether the filter with this key can be negated with a leading @-@
+  , searchSyntaxNegatable :: Text -> Bool
   }
 
 -- | A @key:value@ filter.
@@ -96,6 +98,7 @@ searchCompletions (SearchSyntax {..}) text = case T.breakOn ":" current of
         SearchSuggestion (negation <> searchFilterKey f <> ":") (searchFilterDescription f)
         | f <- searchSyntaxFilters
         , T.toLower (searchFilterKey f) `notElem` usedKeys
+        , T.null negation || searchSyntaxNegatable (searchFilterKey f)
         ]
     }
   (key, T.drop 1 -> valuePrefix) -> case findFilter searchSyntaxFilters key of

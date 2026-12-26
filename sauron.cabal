@@ -79,7 +79,9 @@ executable sauron
       Sauron.Search.Branch
       Sauron.Search.Completion
       Sauron.Search.Issue
+      Sauron.Search.Notification
       Sauron.Search.Repo
+      Sauron.Search.Workflow
       Sauron.Setup.AllReposForUser
       Sauron.Setup.Common
       Sauron.Setup.ReposFromCurrentDirectory

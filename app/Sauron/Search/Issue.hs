@@ -54,6 +54,7 @@ issueSearchSyntax kind (IssueSearchValues {..}) = SearchSyntax {
   searchSyntaxFilters = filters
   , searchSyntaxHint = Just "Words without a filter search the text. Put - before a filter to exclude it."
   , searchSyntaxCheck = checkQualifiers filters
+  , searchSyntaxNegatable = const True
   }
   where
     filters = [

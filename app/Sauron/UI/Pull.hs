@@ -144,9 +144,10 @@ renderChecks animationCounter polling healthCheckThreadData runs
       WorkflowPending -> 1
       WorkflowRunning -> 2
       WorkflowCancelled -> 3
-      WorkflowNeutral -> 4
-      WorkflowUnknown -> 5
-      WorkflowSuccess -> 6
+      WorkflowSkipped -> 4
+      WorkflowNeutral -> 5
+      WorkflowUnknown -> 6
+      WorkflowSuccess -> 7
 
     -- A proportional status bar (the terminal version of the web UI's little pie chart):
     -- red failed, yellow pending/running, gray cancelled/skipped, green successful
@@ -158,7 +159,7 @@ renderChecks animationCounter polling healthCheckThreadData runs
           , (grayCount, cancelledAttr)
           , (successfulCount, greenCheckAttr)
           ]
-        grayCount = countStatus WorkflowCancelled + countStatus WorkflowNeutral + countStatus WorkflowUnknown
+        grayCount = countStatus WorkflowCancelled + countStatus WorkflowSkipped + countStatus WorkflowNeutral + countStatus WorkflowUnknown
         segmentTotal = sum (map fst segments)
         -- Every nonempty segment gets at least one cell; the rest is distributed
         -- proportionally via cumulative rounding so the widths sum exactly
@@ -192,7 +193,8 @@ renderChecks animationCounter polling healthCheckThreadData runs
       , countPart queuedCount "queued"
       , countPart successfulCount "successful"
       , countPart (countStatus WorkflowCancelled) "cancelled"
-      , countPart (countStatus WorkflowNeutral) "skipped"
+      , countPart (countStatus WorkflowSkipped) "skipped"
+      , countPart (countStatus WorkflowNeutral) "neutral"
       ]
     countPart n label = if n > 0 then Just (show n <> " " <> label) else Nothing
 
@@ -236,7 +238,7 @@ checkRunWorkflowStatus (CheckRun {checkRunStatus, checkRunConclusion}) = case ch
     Just CheckRunStartupFailure -> WorkflowFailed
     Just CheckRunActionRequired -> WorkflowFailed
     Just CheckRunCancelled -> WorkflowCancelled
-    Just CheckRunSkipped -> WorkflowNeutral
+    Just CheckRunSkipped -> WorkflowSkipped
     Just CheckRunNeutral -> WorkflowNeutral
     Just CheckRunStale -> WorkflowNeutral
     Nothing -> WorkflowUnknown
